@@ -1,22 +1,37 @@
+helmDefaults:
+  skipCRDs: true
 commonLabels:
   sync-stage: system
 repositories:
 - name: traefik
   url: https://traefik.github.io/charts
 releases:
+- name: gateway-api
+  namespace: traefik
+  chart: ../01-gateway-api
+  wait: true
 - name: traefik
   namespace: traefik
   chart: traefik/traefik
-  version: 42.4.3
+  version: 43.0.0
+  needs:
+  - traefik/gateway-api
+  disableValidationOnInstall: true
   values:
   - values.yaml
   secrets:
   - secrets.yaml
   hooks:
-  - events: ["presync"]
+  - name: prepare-traefik-crds
+    events: ["presync"]
     showlogs: true
     command: "/bin/bash"
     args:
     - "-ec"
     - |-
-      kubectl apply --server-side --force-conflicts -k https://github.com/traefik/traefik-helm-chart/traefik/crds/
+      set -o pipefail
+
+      helm show crds "$1" --version "$2" | kubectl apply --server-side --force-conflicts -f -
+    - prepare-traefik-crds
+    - '{{ .Release.Chart }}'
+    - '{{ .Release.Version }}'
