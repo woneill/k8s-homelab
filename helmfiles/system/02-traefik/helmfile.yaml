@@ -13,7 +13,7 @@ releases:
 - name: traefik
   namespace: traefik
   chart: traefik/traefik
-  version: 43.3.0
+  version: 43.3.1
   needs:
   - traefik/gateway-api
   disableValidationOnInstall: true
